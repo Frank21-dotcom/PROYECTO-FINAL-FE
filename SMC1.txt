@@ -1,0 +1,124 @@
+============================================================
+SMC1
+Proyecto Final Fundamentos de Enrutamiento - ITLA
+============================================================
+ROL EN LA RED
+ Es el gateway de las VLANs 2, 3, 4, 5 y 6 (SVIs) y reenvia el DHCP
+ hacia R3-DHCP con ip helper-address. Sale a R3-DHCP por Gig1/1/1.
+PUERTOS USADOS
+ Gig1/0/22-23 : EtherChannel 2 (LACP) hacia SW3
+ Gig1/0/24    : switch de los APs y el WLC (VLAN 6)
+ Gig1/1/1     : enlace punto a punto hacia R3-DHCP (4.51.75.96/30)
+
+----- PASO 1: identidad, banner y acceso por SSH 
+! Solo SMC1 lleva SSH, con los usuarios Admin y la matricula (clave cifrada).
+enable
+configure terminal
+hostname SMC1
+ip domain-name itla.local
+no ip domain-lookup
+banner motd #Acceso restringido - Franklin Medrano Luciano - 20260451#
+enable secret Cisco123
+username Admin secret Cisco123
+username 20260451 secret Cisco123
+crypto key generate rsa modulus 1024
+ip ssh version 2
+line console 0
+ login local
+ exit
+line vty 0 15
+ login local
+ transport input ssh
+ exit
+service password-encryption
+
+------ PASO 2: VLANs
+vlan 2
+ name Servidores
+vlan 3
+ name Empleados
+vlan 4
+ name Finanzas
+vlan 5
+ name TI
+vlan 6
+ name WIFI
+vlan 7
+ name Nativa
+ exit
+
+----- PASO 3: enrutamiento entre VLANs con relay DHCP
+! ip routing activa el enrutamiento en el multicapa. Cada SVI usa la primera
+! IP util de su red como gateway y reenvia el DHCP a R3-DHCP (4.51.75.97).
+ip routing
+interface vlan 2
+ ip address 4.51.74.129 255.255.255.128
+ ip helper-address 4.51.75.97
+ no shutdown
+interface vlan 3
+ ip address 4.51.74.1 255.255.255.128
+ ip helper-address 4.51.75.97
+ no shutdown
+interface vlan 4
+ ip address 4.51.75.1 255.255.255.224
+ ip helper-address 4.51.75.97
+ no shutdown
+interface vlan 5
+ ip address 4.51.75.65 255.255.255.224
+ ip helper-address 4.51.75.97
+ no shutdown
+interface vlan 6
+ ip address 4.51.72.1 255.255.254.0
+ ip helper-address 4.51.75.97
+ no shutdown
+ exit
+
+---- PASO 4: enlace hacia R3-DHCP y ruta por defecto
+! Puerto enrutado (no switchport). Todo lo que no es de SMC1 sale por R3-DHCP.
+interface gig1/1/1
+ no switchport
+ ip address 4.51.75.98 255.255.255.252
+ no shutdown
+ exit
+ip route 0.0.0.0 0.0.0.0 4.51.75.97
+
+------ PASO 5: EtherChannel 2 con LACP hacia SW3 
+! Modo active en los dos puertos fisicos. Troncal con VLAN nativa 7.
+interface range gig1/0/22-23
+ channel-protocol lacp
+ channel-group 2 mode active
+ exit
+interface port-channel 2
+ switchport mode trunk
+ switchport trunk native vlan 7
+ switchport trunk allowed vlan 2-7
+ exit
+! Si pide encapsulacion: switchport trunk encapsulation dot1q (antes de mode trunk)
+
+----- PASO 6: puerto hacia el switch de los APs y el WLC 
+interface gig1/0/24
+ description Hacia switch APs y WLC
+ switchport mode access
+ switchport access vlan 6
+ exit
+
+----- PASO 7: seguridad contra ataques de VLAN (tarea 13)
+! Puertos sin usar apagados y en la VLAN 7 (nativa sin uso).
+! Confirma los rangos con show interfaces status antes de pegar.
+interface range gig1/0/1-21, gig1/1/2-4
+ switchport mode access
+ switchport access vlan 7
+ shutdown
+ exit
+! Evita la negociacion automatica de troncal (si da error en el
+! port-channel, omitir esta linea).
+interface port-channel 2
+ switchport nonegotiate
+ exit
+end
+
+---------- VERIFICACION ----------
+! show ip interface brief       
+! show etherchannel summary   
+! show interfaces trunk        
+copy running-config startup-config

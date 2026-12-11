@@ -1,0 +1,110 @@
+============================================================
+SW2
+Proyecto Final Fundamentos de Enrutamiento - ITLA
+============================================================
+ROL EN LA RED
+ Puente raiz (STP) de las VLANs 300, 500 y 999. Switch de acceso de la
+ PC Docente (VLAN 300). Se conecta a R2 por Gig0/1 y a SW1 por el
+ EtherChannel 1.
+PUERTOS USADOS
+ Fa0/6 y Fa0/20 : VLAN 300 (la PC Docente va en Fa0/6)
+ Fa0/23-24      : EtherChannel 1 (LACP) hacia SW1
+ Gig0/1         : troncal hacia R2
+
+----- PASO 1: hostname, banner y VLANs 
+configure terminal
+hostname SW2
+banner motd #Acceso restringido - Franklin Medrano Luciano - 20260451#
+vlan 300
+ name Docentes-Estudiantes
+vlan 500
+ name Academicos
+vlan 999
+ name Admin-Nativa
+ exit
+
+---- PASO 2: puertos de acceso -
+interface range fa0/6, fa0/20
+ switchport mode access
+ switchport access vlan 300
+ exit
+
+---- PASO 3: EtherChannel 1 con LACP hacia SW1
+interface range fa0/23-24
+ channel-protocol lacp
+ channel-group 1 mode active
+ exit
+interface port-channel 1
+ switchport mode trunk
+ switchport trunk native vlan 999
+ switchport trunk allowed vlan 300,500,999
+ exit
+
+----- PASO 4: troncal hacia R2
+interface gig0/1
+ switchport mode trunk
+ switchport trunk native vlan 999
+ switchport trunk allowed vlan 300,500,999
+ exit
+
+----- PASO 5: SW2 puente raiz
+spanning-tree vlan 300,500,999 root primary
+
+----- PASO 6: seguridad de puertos
+interface range fa0/6, fa0/20
+ switchport port-security
+ switchport port-security maximum 2
+ switchport port-security violation shutdown
+ switchport port-security mac-address sticky
+ exit
+
+---- PASO 7: ataques de VLAN
+interface range fa0/1-5, fa0/7-19, fa0/21-22, gig0/2
+ switchport mode access
+ switchport access vlan 999
+ shutdown
+ exit
+interface port-channel 1
+ switchport nonegotiate
+ exit
+interface gig0/1
+ switchport nonegotiate
+ exit
+
+---- PASO 8: ataques de DHCP, DHCP snooping 
+ip dhcp snooping
+ip dhcp snooping vlan 300,500
+no ip dhcp snooping information option
+interface range fa0/23-24
+ ip dhcp snooping trust
+ exit
+interface gig0/1
+ ip dhcp snooping trust
+ exit
+interface range fa0/6, fa0/20
+ ip dhcp snooping limit rate 15
+ exit
+
+------ PASO 9: ataques de ARP, inspeccion dinamica 
+ip arp inspection vlan 300,500
+interface range fa0/23-24
+ ip arp inspection trust
+ exit
+interface gig0/1
+ ip arp inspection trust
+ exit
+interface range fa0/6, fa0/20
+ ip arp inspection limit rate 15
+ exit
+
+----- PASO 10: ataques de STP
+interface range fa0/6, fa0/20
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+ exit
+end
+
+----- VERIFICACION
+! show spanning-tree vlan 300 
+! show port-security
+copy running-config startup-config

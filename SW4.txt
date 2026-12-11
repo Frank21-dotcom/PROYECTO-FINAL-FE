@@ -1,0 +1,45 @@
+============================================================
+SW4 
+Proyecto Final Fundamentos de Enrutamiento - ITLA
+============================================================
+ROL EN LA RED
+ Conecta el WLC y los dos APs (AP-BIBLIOTECA y AP-LOBBY) a la VLAN 6
+ (WIFI) y los une a SMC1 por Gig0/1.
+ El nombre SW4 lo elegi yo: el enunciado no le da hostname.
+PUERTOS USADOS
+ Fa0/2 AP-BIBLIOTECA | Fa0/3 WLC | Gig0/2 AP-LOBBY | Gig0/1 hacia SMC1
+ Todos en la VLAN 6.
+
+----- PASO 1: hostname, banner y VLANs
+configure terminal
+hostname SW4
+banner motd #Acceso restringido - Franklin Medrano Luciano - 20260451#
+vlan 6
+ name WIFI
+vlan 7
+ name Nativa
+ exit
+
+---- PASO 2: puertos en la VLAN 6 
+interface range fa0/2-4, gig0/1-2
+ switchport mode access
+ switchport access vlan 6
+ exit
+
+----- PASO 3: ataques de VLAN
+interface range fa0/1, fa0/5-24
+ switchport mode access
+ switchport access vlan 7
+ shutdown
+ exit
+
+---- PASO 4: ataques de STP 
+interface range fa0/2-4, gig0/2
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+ exit
+end
+
+! ---------- VERIFICACION ----------
+! show vlan brief ; show interfaces status
+copy running-config startup-config

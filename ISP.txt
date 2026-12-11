@@ -1,0 +1,22 @@
+============================================================
+ISP 
+Proyecto Final Fundamentos de Enrutamiento - ITLA
+============================================================
+ROL EN LA RED
+ Representa a Internet. Conecta con R3-DHCP (209.165.200.224/29) y
+ con el servidor Google (8.8.8.0/24). El router ya viene con sus
+ interfaces configuradas en el archivo del profesor.
+
+----- PASO UNICO: ruta de regreso hacia nuestras redes 
+! Sin esta ruta, las PCs llegan al ISP pero Google no sabe devolver la
+! respuesta (R3-DHCP si llega a 8.8.8.8 porque usa su IP .225, que el ISP
+! conoce por estar conectada). Una ruta resumida cubre todo el 4.51.0.0/16.
+configure terminal
+banner motd #Acceso restringido - Franklin Medrano Luciano - 20260451#
+ip route 4.51.0.0 255.255.0.0 209.165.200.225
+end
+
+----- VERIFICACION ------
+! show ip route -> ruta S 4.51.0.0/16 via 209.165.200.225
+! Desde una PC: ping 8.8.8.8
+copy running-config startup-config

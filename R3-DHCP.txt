@@ -1,0 +1,108 @@
+============================================================
+R3-DHCP
+Proyecto Final Fundamentos de Enrutamiento - ITLA
+============================================================
+ROL EN LA RED
+ Servidor DHCP de toda la red (tarea 7), centro del enrutamiento
+ estatico (tarea 9) y salida al ISP (tarea 10).
+PUERTOS USADOS
+ Gig0/2/0 : SMC1  (4.51.75.96/30)
+ Gig0/0/0 : R1    (4.51.75.100/30)
+ Gig0/1/0 : R2    (4.51.75.104/30)
+ Gig0/3/0 : ISP   (209.165.200.224/29)
+
+---- PASO 1: hostname, banner y enlaces
+configure terminal
+hostname R3-DHCP
+banner motd #Acceso restringido - Franklin Medrano Luciano - 20260451#
+interface gig0/2/0
+ description Hacia SMC1
+ ip address 4.51.75.97 255.255.255.252
+ no shutdown
+ exit
+interface gig0/0/0
+ description Hacia R1
+ ip address 4.51.75.101 255.255.255.252
+ no shutdown
+ exit
+interface gig0/1/0
+ description Hacia R2
+ ip address 4.51.75.105 255.255.255.252
+ no shutdown
+ exit
+interface gig0/3/0
+ description Hacia ISP
+ ip address 209.165.200.225 255.255.255.248
+ no shutdown
+ exit
+
+---- PASO 2: direcciones excluidas del DHCP 
+! Se excluyen los gateways, el HSRP, los servidores con IP fija y la
+! IP del WLC (4.51.72.2) con un margen hasta la .10.
+ip dhcp excluded-address 4.51.74.129 4.51.74.132
+ip dhcp excluded-address 4.51.74.1
+ip dhcp excluded-address 4.51.75.1
+ip dhcp excluded-address 4.51.75.65
+ip dhcp excluded-address 4.51.72.1
+ip dhcp excluded-address 4.51.72.2 4.51.72.10
+ip dhcp excluded-address 4.51.64.1 4.51.64.3
+ip dhcp excluded-address 4.51.75.33 4.51.75.35
+
+---- PASO 3: pools de DHCP
+! Un pool por VLAN. El DNS es el servidor DNS-WEB-INTRANET (4.51.74.131).
+ip dhcp pool SERVIDORES
+ network 4.51.74.128 255.255.255.128
+ default-router 4.51.74.129
+ dns-server 4.51.74.131
+ exit
+ip dhcp pool EMPLEADOS
+ network 4.51.74.0 255.255.255.128
+ default-router 4.51.74.1
+ dns-server 4.51.74.131
+ exit
+ip dhcp pool FINANZAS
+ network 4.51.75.0 255.255.255.224
+ default-router 4.51.75.1
+ dns-server 4.51.74.131
+ exit
+ip dhcp pool TI
+ network 4.51.75.64 255.255.255.224
+ default-router 4.51.75.65
+ dns-server 4.51.74.131
+ exit
+! El pool WIFI lleva la opcion 43 con la IP del WLC para que los APs
+! encuentren el controlador.
+ip dhcp pool WIFI
+ network 4.51.72.0 255.255.254.0
+ default-router 4.51.72.1
+ dns-server 4.51.74.131
+ option 43 ip 4.51.72.2
+ exit
+ip dhcp pool DOCENTES-ESTUDIANTES
+ network 4.51.64.0 255.255.248.0
+ default-router 4.51.64.1
+ dns-server 4.51.74.131
+ exit
+ip dhcp pool ACADEMICOS
+ network 4.51.75.32 255.255.255.224
+ default-router 4.51.75.33
+ dns-server 4.51.74.131
+ exit
+
+----- PASO 4: rutas estaticas y ruta por defecto 
+! Redes de SMC1: salen por 4.51.75.98.
+ip route 4.51.74.0 255.255.255.128 4.51.75.98
+ip route 4.51.74.128 255.255.255.128 4.51.75.98
+ip route 4.51.75.0 255.255.255.224 4.51.75.98
+ip route 4.51.75.64 255.255.255.224 4.51.75.98
+ip route 4.51.72.0 255.255.254.0 4.51.75.98
+! VLANs 300 y 500: por R2 (router activo). La ruta con distancia 5 por
+! R1 es de respaldo y solo entra si R2 falla.
+ip route 4.51.64.0 255.255.248.0 4.51.75.106
+ip route 4.51.64.0 255.255.248.0 4.51.75.102 5
+ip route 4.51.75.32 255.255.255.224 4.51.75.106
+ip route 4.51.75.32 255.255.255.224 4.51.75.102 5
+! Ruta por defecto hacia el ISP.
+ip route 0.0.0.0 0.0.0.0 209.165.200.226
+end
+copy running-config startup-config

@@ -1,0 +1,47 @@
+============================================================
+WLC-3504 y APs
+Proyecto Final Fundamentos de Enrutamiento - ITLA
+============================================================
+ROL EN LA RED
+ Controla AP-BIBLIOTECA y AP-LOBBY y publica tres perfiles WiFi con
+ WPA2-Personal. Todo va en la VLAN 6 (4.51.72.0/23).
+ El WLC no se configura por CLI sino por la interfaz web.
+
+PASO 1: IP de gestion (Packet Tracer, pestana Config)
+ Clic en el WLC -> Config -> Management:
+  IPv4 Address    4.51.72.2
+  Subnet Mask     255.255.254.0
+  Default Gateway 4.51.72.1
+  DNS Server      4.51.74.131
+
+
+PASO 2: abrir la interfaz web
+ Desde una PC: Desktop -> Web Browser -> http://4.51.72.2
+
+PASO 3: asistente inicial
+ Datos del primer paso:
+  System Name            WLC
+  Management IP Address  4.51.72.2
+  Subnet Mask            255.255.254.0
+  Default Gateway        4.51.72.1
+  Management VLAN ID     0
+ Paso 2 del asistente (red inicial): Network Name Corporativos,
+ Security WPA2 Personal, Passphrase Cisco123, VLAN Management VLAN,
+ DHCP Server Address vacio. Guest Network desactivada.
+ Paso 3 (Advanced Setting): dejar los valores por defecto y terminar.
+ Despues entrar con https://4.51.72.2 (usuario Admin, clave Cisco123).
+
+PASO 4: crear las otras dos WLANs (tarea 11)
+ WLANs -> Create New -> Go:
+  Biblioteca  (SSID Biblioteca, ID 2)
+  Campus      (SSID Campus,     ID 3)
+ En cada una: Status Enabled, Interface management,
+ Security: Layer 2: WPA+WPA2, WPA2 Policy con AES, PSK en ASCII,
+ clave Cisco123 . Revisar que Corporativos tenga lo mismo.
+
+PASO 5: grupos de AP (que perfil ve cada AP)
+ WLANs -> Advanced -> AP Groups -> Add Group:
+  Grupo Biblioteca : WLANs Corporativos y Biblioteca -> AP-BIBLIOTECA
+  Grupo Lobby      : WLANs Campus y Corporativos     -> AP-LOBBY
+ En cada grupo: pestana WLANs (Add New con interface management) y
+ pestaña APs (seleccionar el AP y Add APs).

@@ -1,0 +1,57 @@
+============================================================
+R2
+Proyecto Final Fundamentos de Enrutamiento - ITLA
+============================================================
+ROL EN LA RED
+ Router ACTIVO del HSRP para las VLANs 300 y 500 (prioridad 110).
+ Hace router-on-a-stick hacia SW2 por Gig0/1 y sale a R3-DHCP por
+ Gig0/1/0.
+PUERTOS USADOS
+ Gig0/1   : troncal hacia SW2 (subinterfaces .300, .500 y .999)
+ Gig0/1/0 : enlace punto a punto hacia R3-DHCP (4.51.75.104/30)
+
+---- PASO 1: hostname, banner y subinterfaces con HSRP
+! Mismo diseño que R1 pero con prioridad 110 y preempt: R2 es el activo
+! y recupera el rol si se cae y vuelve. HSRP version 2 va primero.
+
+configure terminal
+hostname R2
+banner motd #Acceso restringido - Franklin Medrano Luciano - 20260451#
+interface gig0/1
+ no shutdown
+ exit
+interface gig0/1.300
+ encapsulation dot1Q 300
+ ip address 4.51.64.3 255.255.248.0
+ ip helper-address 4.51.75.105
+ standby version 2
+ standby 300 ip 4.51.64.1
+ standby 300 priority 110
+ standby 300 preempt
+ exit
+interface gig0/1.500
+ encapsulation dot1Q 500
+ ip address 4.51.75.35 255.255.255.224
+ ip helper-address 4.51.75.105
+ standby version 2
+ standby 500 ip 4.51.75.33
+ standby 500 priority 110
+ standby 500 preempt
+ exit
+---La VLAN 999 es nativa y no lleva IP ni HSRP.
+interface gig0/1.999
+ encapsulation dot1Q 999 native
+ exit
+
+---- PASO 2: enlace hacia R3-DHCP y ruta por defecto
+interface gig0/1/0
+ ip address 4.51.75.106 255.255.255.252
+ no shutdown
+ exit
+ip route 0.0.0.0 0.0.0.0 4.51.75.105
+end
+
+! ---------- VERIFICACION ----------
+! show standby brief  
+! show ip interface brief
+copy running-config startup-config
