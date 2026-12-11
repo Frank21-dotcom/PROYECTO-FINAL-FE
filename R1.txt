@@ -1,5 +1,5 @@
 ============================================================
-R1 (router 2911)
+R1 
 Proyecto Final Fundamentos de Enrutamiento - ITLA
 ============================================================
 ROL EN LA RED
@@ -10,14 +10,14 @@ PUERTOS USADOS
  Gig0/0   : troncal hacia SW1 (subinterfaces .300, .500 y .999)
  Gig0/0/0 : enlace punto a punto hacia R3-DHCP (4.51.75.100/30)
 
-! ---------- PASO 1: hostname, banner y subinterfaces con HSRP (tareas 1, 3 y 4) ----------
+----- PASO 1: hostname, banner y subinterfaces con HSRP
 ! HSRP version 2 es obligatoria porque los grupos son 300 y 500 (la
 ! version 1 solo admite grupos 0 a 255). Va ANTES de los comandos del grupo.
 ! IP virtual = 1a util, R1 = 2a util, R2 = 3a util. R1 tiene prioridad
 ! 100 (menor) y R2 tiene 110, asi que R2 es el router activo.
 configure terminal
 hostname R1
-banner motd #Acceso restringido - Danely Pamela Luis - 20260451#
+banner motd #Acceso restringido - Franklin Medrano Luciano - 20260451#
 interface gig0/0
  no shutdown
  exit
@@ -44,7 +44,7 @@ interface gig0/0.999
  encapsulation dot1Q 999 native
  exit
 
-! ---------- PASO 2: enlace hacia R3-DHCP y ruta por defecto (tareas 6 y 9) ----------
+--- PASO 2: enlace hacia R3-DHCP y ruta por defecto
 interface gig0/0/0
  ip address 4.51.75.102 255.255.255.252
  no shutdown
