@@ -1,7 +1,6 @@
 ============================================================
 R1 (router 2911)
 Proyecto Final Fundamentos de Enrutamiento - ITLA
-Danely Pamela Luis - Matricula 20260451
 ============================================================
 ROL EN LA RED
  Router de respaldo (standby) del HSRP para las VLANs 300 y 500.
